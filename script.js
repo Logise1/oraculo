@@ -12,47 +12,59 @@ const RSS_FEEDS = [
     { name: "Reuters World", url: "https://www.reutersagency.com/feed/?best-topics=world&post_type=best" }
 ];
 
-// Elements
-const dateDisplay = document.getElementById('today-date');
-const statusText = document.getElementById('status-text');
-const statusDot = document.getElementById('status-indicator');
-const downloadBtn = document.getElementById('download-btn');
-const historyList = document.getElementById('history-list');
-const loadingContainer = document.getElementById('loading-bar-container');
-const loadingProgress = document.getElementById('loading-progress');
-const loadingMessage = document.getElementById('loading-message');
+// Determine if we are on the Viewer page or Landing page
+const isViewer = window.location.pathname.includes('viewer.html');
+const urlParams = new URLSearchParams(window.location.search);
+const targetDate = urlParams.get('date');
 
 // State
 let todayStr = moment().format('YYYY-MM-DD');
-let todayEditionData = null; // Will define if we have data
+let todayEditionData = null;
 
-// Initialize
+// Initialization
 document.addEventListener('DOMContentLoaded', async () => {
+    if (isViewer) {
+        await initViewer();
+    } else {
+        await initLanding();
+    }
+});
+
+// --- LANDING PAGE LOGIC ---
+async function initLanding() {
+    const dateDisplay = document.getElementById('today-date');
+    const statusText = document.getElementById('status-text');
+    const statusDot = document.getElementById('status-indicator');
+    const downloadBtn = document.getElementById('download-btn'); // Now "Read" button
+    const historyList = document.getElementById('history-list');
+
+    if (!dateDisplay) return; // Safety check
+
     dateDisplay.textContent = moment().locale('es').format('LL');
 
     // Check Firebase for today's edition
-    await checkTodayEdition();
-    await loadHistory();
+    await checkTodayEdition(statusText, statusDot, downloadBtn);
+    await loadHistory(historyList);
 
-    downloadBtn.addEventListener('click', handleDownloadAction);
-});
+    downloadBtn.addEventListener('click', handleMainAction);
+}
 
-async function checkTodayEdition() {
+async function checkTodayEdition(statusText, statusDot, downloadBtn) {
     try {
-        statusText.textContent = "Verificando base de datos...";
+        statusText.textContent = "Consultando hemeroteca...";
         const response = await fetch(`${FIREBASE_URL}editions/${todayStr}.json`);
         const data = await response.json();
 
         if (data) {
             todayEditionData = data;
             statusDot.className = "status-dot ready";
-            statusText.textContent = "Edición de hoy lista para descargar";
-            downloadBtn.innerHTML = '<span class="btn-text">Descargar Ahora</span><span class="btn-icon">↓</span>';
+            statusText.textContent = "Edición de hoy disponible";
+            downloadBtn.innerHTML = '<span class="btn-text">Leer Edición de Hoy</span><span class="btn-icon">👁️</span>';
         } else {
             todayEditionData = null;
             statusDot.className = "status-dot";
-            statusText.textContent = "Edición de hoy aún no generada";
-            downloadBtn.innerHTML = '<span class="btn-text">Generar y Descargar</span><span class="btn-icon">✨</span>';
+            statusText.textContent = "Edición de hoy aún no escrita";
+            downloadBtn.innerHTML = '<span class="btn-text">Generar y Leer</span><span class="btn-icon">✨</span>';
         }
     } catch (error) {
         console.error("Error checking firebase:", error);
@@ -60,7 +72,7 @@ async function checkTodayEdition() {
     }
 }
 
-async function loadHistory() {
+async function loadHistory(historyList) {
     try {
         const response = await fetch(`${FIREBASE_URL}editions.json?shallow=true`);
         const data = await response.json();
@@ -75,16 +87,15 @@ async function loadHistory() {
         const dates = Object.keys(data).sort().reverse();
 
         dates.forEach(date => {
-            if (date === todayStr) return; // Skip today in history
+            if (date === todayStr) return; // Skip today
 
             const item = document.createElement('div');
             item.className = 'history-item';
-            item.dataset.date = date; // Store date for click handler
             item.innerHTML = `
                 <div class="history-date">${moment(date).locale('es').format('LL')}</div>
-                <div class="history-meta">Click para descargar</div>
+                <div class="history-meta">Click para leer</div>
             `;
-            item.addEventListener('click', () => downloadEdition(date));
+            item.addEventListener('click', () => openViewer(date));
             historyList.appendChild(item);
         });
     } catch (error) {
@@ -92,177 +103,154 @@ async function loadHistory() {
     }
 }
 
-async function handleDownloadAction() {
+async function handleMainAction() {
     if (todayEditionData) {
-        // Just download
-        generateAndDownloadHTML(todayEditionData);
+        openViewer(todayStr);
     } else {
-        // Generate then download
         await generateNewspaper();
     }
 }
 
-async function downloadEdition(date) {
-    // Fetch specific edition data
+function openViewer(date) {
+    window.location.href = `viewer.html?date=${date}`;
+}
+
+// --- VIEWER PAGE LOGIC ---
+async function initViewer() {
+    const paperContainer = document.getElementById('paper-content');
+
+    if (!targetDate) {
+        paperContainer.innerHTML = "<p>Error: No se especificó una fecha.</p>";
+        return;
+    }
+
     try {
-        const response = await fetch(`${FIREBASE_URL}editions/${date}.json`);
+        // Fetch data for the specific date
+        const response = await fetch(`${FIREBASE_URL}editions/${targetDate}.json`);
         const data = await response.json();
+
         if (data) {
-            generateAndDownloadHTML(data);
+            // Render the newspaper inside the container
+            const htmlContent = constructNewspaperHTML(data, targetDate);
+            paperContainer.innerHTML = htmlContent;
+            document.title = `El Oráculo Digital - ${moment(targetDate).locale('es').format('LL')}`;
         } else {
-            alert("Error: No se encontraron datos para esta fecha.");
+            paperContainer.innerHTML = "<p>No se encontró la edición solicitada.</p>";
         }
     } catch (e) {
-        alert("Error descargando la edición.");
+        console.error(e);
+        paperContainer.innerHTML = "<p>Error al cargar la edición.</p>";
     }
 }
+
 
 // --- GENERATION LOGIC ---
 
 function updateProgress(percent, message) {
-    loadingContainer.classList.remove('hidden');
-    loadingProgress.style.width = `${percent}%`;
-    if (message) loadingMessage.textContent = message;
+    const loadingContainer = document.getElementById('loading-bar-container');
+    const loadingProgress = document.getElementById('loading-progress');
+    const loadingMessage = document.getElementById('loading-message');
+
+    if (loadingContainer) {
+        loadingContainer.classList.remove('hidden');
+        loadingProgress.style.width = `${percent}%`;
+        if (message) loadingMessage.textContent = message;
+    }
 }
 
 async function generateNewspaper() {
+    const downloadBtn = document.getElementById('download-btn');
+    const statusDot = document.getElementById('status-indicator');
+
     downloadBtn.disabled = true;
     statusDot.className = "status-dot generating";
 
     try {
-        // 1. Fetch RSS feeds
         updateProgress(10, "Escaneando el mundo (RSS feeds)...");
         const newsItems = await fetchAllRSS();
-        console.log("Noticias obtenidas:", newsItems.length);
 
-        if (newsItems.length === 0) {
-            throw new Error("No se pudieron obtener noticias.");
-        }
+        if (newsItems.length === 0) throw new Error("No se pudieron obtener noticias.");
 
-        // 2. Mistral AI Generation
         updateProgress(40, "El Oráculo está meditando (Generando contenido con IA)...");
         const newspaperData = await callMistralAI(newsItems);
 
-        // 3. Save to Firebase
         updateProgress(90, "Guardando en los archivos eternos...");
         await saveToFirebase(newspaperData);
 
-        // 4. Download
-        updateProgress(100, "Finalizando...");
-        todayEditionData = newspaperData;
-        generateAndDownloadHTML(newspaperData);
+        updateProgress(100, "Abriendo edición...");
 
-        // Update UI
-        await checkTodayEdition();
-        await loadHistory();
-        loadingContainer.classList.add('hidden');
-        downloadBtn.disabled = false;
+        // Wait a moment then open viewer
+        setTimeout(() => {
+            openViewer(todayStr);
+        }, 1000);
 
     } catch (error) {
         console.error(error);
         alert("Error durante la generación: " + error.message);
         downloadBtn.disabled = false;
-        loadingContainer.classList.add('hidden');
-        statusText.textContent = "Error en generación";
+        document.getElementById('loading-bar-container')?.classList.add('hidden');
     }
 }
 
 async function fetchAllRSS() {
     let allNews = [];
-    const cutoffDate = new moment().subtract(2, 'days'); // Last 2 days
-
     for (const source of RSS_FEEDS) {
         try {
             const res = await fetch(`${CORS_PROXY}${encodeURIComponent(source.url)}`);
             const text = await res.text();
 
-            // Parse XML
             const parser = new DOMParser();
             const xml = parser.parseFromString(text, "text/xml");
             const items = xml.querySelectorAll("item");
 
             items.forEach((item, index) => {
-                if (index > 5) return; // Limit items per feed
-
+                if (index > 5) return;
                 const title = item.querySelector("title")?.textContent || "";
                 const description = item.querySelector("description")?.textContent || "";
-                const pubDate = item.querySelector("pubDate")?.textContent;
-
-                // Simple date check (optional, skipping for speed/robustness)
                 allNews.push({
                     source: source.name,
                     title: title,
-                    summary: description.replace(/<[^>]*>/g, '').substring(0, 300), // Strip HTML
-                    date: pubDate || "Reciente"
+                    summary: description.replace(/<[^>]*>/g, '').substring(0, 300),
+                    date: "Reciente"
                 });
             });
-
-        } catch (e) {
-            console.warn(`Failed to fetch ${source.name}`, e);
-        }
+        } catch (e) { console.warn(`Failed to fetch ${source.name}`, e); }
     }
     return allNews;
 }
 
 async function callMistralAI(newsItems) {
-    // Construct prompt
-    const newsText = newsItems.map(n => `- [${n.source}] ${n.title}: ${n.summary}`).join("\n").substring(0, 20000); // Limit context
-
+    const newsText = newsItems.map(n => `- [${n.source}] ${n.title}: ${n.summary}`).join("\n").substring(0, 20000);
     const todayDate = moment().locale('es').format('LL');
     const tomorrowDate = moment().add(1, 'days').locale('es').format('LL');
 
     const prompt = `
     Eres el Editor Jefe y el Periodista Principal de "El Oráculo Digital". 
-    Tu misión es crear una EDICIÓN DE LUJO con ARTÍCULOS DETALLADOS y PROFUNDOS.
-    
     FECHA DE HOY: ${todayDate}
-
+    
     Instrucciones:
-    - Escribe 3-4 párrafos por artículo.
-    - Estilo serio, analítico y futurista.
-    - Inventa citas de expertos para dar verosimilitud.
-
-    Estructura JSON requerida:
+    - Crea una edición de periódico antigua y prestigiosa.
+    - 3-4 párrafos por artículo, estilo detallado y narrativo.
+    
+    Estructura JSON:
     {
         "pages": [
             {
                 "id": "page1",
                 "title": "PORTADA",
                 "layout": "front_page",
-                "lead_story": {
-                    "headline": "Titular Impactante",
-                    "date": "${tomorrowDate}",
-                    "content": "<p>Párrafo 1...</p><p>Párrafo 2...</p>"
-                },
-                "side_stories": [
-                    { "headline": "Historia Lateral 1", "content": "Resumen..." },
-                    { "headline": "Historia Lateral 2", "content": "Resumen..." }
-                ]
+                "lead_story": { "headline": "Titular", "date": "${tomorrowDate}", "content": "<p>...</p>" },
+                "side_stories": [ { "headline": "...", "content": "..." } ]
             },
             {
-                "id": "page2",
-                "title": "Geopolítica y Economía",
-                "layout": "standard",
-                "articles": [
-                    { "headline": "Noticia Económica", "date": "Esta Semana", "content": "<p>...</p>" },
-                    { "headline": "Conflicto Global", "content": "<p>...</p>" }
-                ]
-            },
-           {
-                "id": "page3",
-                "title": "Sociedad y Tecnología",
-                "layout": "standard",
-                "articles": [
-                    { "headline": "Avance Tech", "content": "<p>...</p>" },
-                    { "headline": "Tendencia Social", "content": "<p>...</p>" }
-                ]
+                "id": "page2", 
+                "title": "Mundo", 
+                "layout": "standard", 
+                "articles": [ { "headline": "...", "content": "<p>...</p>" } ] 
             }
         ]
     }
-
-    NOTICIAS BASE:
-    ${newsText}
-    `;
+    NOTICIAS: ${newsText}`;
 
     const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
         method: "POST",
@@ -278,8 +266,7 @@ async function callMistralAI(newsItems) {
     });
 
     const data = await response.json();
-    const content = data.choices[0].message.content;
-    return JSON.parse(content);
+    return JSON.parse(data.choices[0].message.content);
 }
 
 async function saveToFirebase(data) {
@@ -289,14 +276,9 @@ async function saveToFirebase(data) {
     });
 }
 
-// --- HTML GENERATION (The "Magistral" Part) ---
-function generateAndDownloadHTML(data) {
-    const todayPretty = moment().locale('es').format('LL');
-
-    // Check if data has pages, if not, it might be the raw object wrapped differently
-    // Adjust logic as needed. Assuming strict schema adherence by Mistral.
-
-    // We construct the HTML string manually, mimicking the Python Jinja2 template
+// --- HTML CONSTRUCTION ---
+function constructNewspaperHTML(data, dateStr) {
+    const prettyDate = moment(dateStr).locale('es').format('LL');
     let pagesHtml = '';
 
     data.pages.forEach((page, index) => {
@@ -308,123 +290,47 @@ function generateAndDownloadHTML(data) {
             if (page.side_stories) {
                 page.side_stories.forEach(story => {
                     sidesHtml += `
-                        <div class="side-story">
-                            <h3 class="side-headline">${story.headline}</h3>
-                            <div style="font-size: 0.95rem; line-height: 1.5; text-align: justify;">${story.content}</div>
+                        <div class="side-story" style="flex:1; background:#f0eee5; padding:20px; border-top:4px solid var(--ink-color);">
+                            <h3 class="side-headline" style="font-family:'Playfair Display'; margin-bottom:12px;">${story.headline}</h3>
+                            <div style="font-size:0.95rem; text-align:justify;">${story.content}</div>
                         </div>`;
                 });
             }
-
             contentHtml = `
-                <div class="lead-story">
-                    <div class="lead-meta">${page.lead_story.date}</div>
-                    <div class="lead-headline">${page.lead_story.headline}</div>
-                    <div class="lead-body">${page.lead_story.content}</div>
+                <div class="lead-story" style="border-bottom:2px solid black; margin-bottom:25px; padding-bottom:20px;">
+                    <div class="lead-meta" style="color:var(--accent-color); font-weight:bold; text-transform:uppercase;">${page.lead_story.date}</div>
+                    <div class="lead-headline" style="font-family:'Playfair Display'; font-size:3.5rem; line-height:1; font-weight:900; margin:15px 0;">${page.lead_story.headline}</div>
+                    <div class="lead-body" style="column-count:2; column-gap:30px; text-align:justify; font-size:1.1rem;">${page.lead_story.content}</div>
                 </div>
-                <div class="side-stories-container" style="display:flex; gap:30px;">
-                    ${sidesHtml}
-                </div>
+                <div class="side-stories-container" style="display:flex; gap:30px;">${sidesHtml}</div>
             `;
         } else {
-            // Standard article layout
-            if (page.articles) {
-                page.articles.forEach(article => {
-                    contentHtml += `
-                        <div class="article">
-                            ${article.date ? `<span class="article-date">${article.date}</span>` : ''}
-                            <h3 class="article-headline">${article.headline}</h3>
-                            <div style="font-size: 1.05rem; line-height: 1.6;">${article.content}</div>
-                        </div>
-                    `;
-                });
-            }
-        }
-
-        let headerHtml = '';
-        if (pageNum === 1) {
-            headerHtml = `
-            <header>
-                <div class="meta">
-                    <span>Edición Diaria</span>
-                    <span>${todayPretty}</span>
-                    <span>2.00 €</span>
-                </div>
-                <h1 class="masthead">El Oráculo Digital</h1>
-                <div class="meta">
-                    <span>Proyecciones Globales</span>
-                    <span>Internacional • Economía • Futuro</span>
-                    <span>No. ${2024 + pageNum}</span>
-                </div>
-            </header>`;
-        } else {
-            headerHtml = `
-            <header style="border-bottom: 2px solid #ccc; padding-bottom: 5px; margin-bottom: 30px;">
-                <div style="display: flex; align-items: baseline; justify-content: space-between;">
-                    <h2 class="section-heading">${page.title}</h2>
-                    <span style="font-family:'Playfair Display'; font-size: 1.5rem; font-style:italic;">El Oráculo Digital</span>
-                </div>
-            </header>`;
+            page.articles?.forEach(article => {
+                contentHtml += `
+                    <div class="article" style="margin-bottom:40px; border-bottom:1px solid #ddd; padding-bottom:20px;">
+                        <h3 class="article-headline" style="font-family:'Playfair Display'; font-size:2rem; margin-bottom:10px;">${article.headline}</h3>
+                        <div style="font-size:1.05rem; line-height:1.6;">${article.content}</div>
+                    </div>`;
+            });
         }
 
         pagesHtml += `
-        <div class="page" id="${page.id}">
-            <div class="page-label" style="position: absolute; top: 10px; right: 20px; font-size: 0.8rem; color: #888;">PÁGINA ${pageNum} • EL ORÁCULO</div>
-            ${headerHtml}
-            <div class="main-content" style="${page.layout === 'front_page' ? 'column-count: 1;' : ''}">
+        <div class="page" style="width:210mm; min-height:297mm; background:#fcfbf4; padding:50px; margin:0 auto 50px auto; box-shadow:0 0 15px rgba(0,0,0,0.1); box-sizing:border-box;">
+            <header style="text-align:center; border-bottom:3px double #111; margin-bottom:25px; padding-bottom:15px;">
+                <h1 style="font-family:'Chomsky', 'Playfair Display'; font-size:3rem; margin:0;">El Oráculo Digital</h1>
+                <div style="display:flex; justify-content:space-between; border-top:1px solid #111; border-bottom:1px solid #111; padding:5px 0; margin-top:10px; font-size:0.8rem; text-transform:uppercase;">
+                    <span>${page.title}</span>
+                    <span>${prettyDate}</span>
+                    <span>Pág. ${pageNum}</span>
+                </div>
+            </header>
+            <div class="main-content" style="${page.layout === 'front_page' ? '' : 'column-count:2; column-gap:30px;'}">
                 ${contentHtml}
             </div>
-            <footer class="page-footer">
-                El Oráculo Digital • Inteligencia Artificial Aplicada • Página ${pageNum}
+             <footer style="text-align:center; border-top:1px solid #111; padding-top:10px; margin-top:30px; font-size:0.7rem; text-transform:uppercase;">
+                El Oráculo Digital • Edición ${dateStr}
             </footer>
-        </div>
-        `;
+        </div>`;
     });
-
-    const fullHtml = `
-    <!DOCTYPE html>
-    <html lang="es">
-    <head>
-        <meta charset="UTF-8">
-        <title>El Oráculo Digital - ${todayPretty}</title>
-         <link href="https://fonts.googleapis.com/css2?family=Chomsky&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Lora:ital,wght@0,400;0,700;1,400&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
-        <style>
-            :root { --paper-color: #fcfbf4; --ink-color: #111; --accent-color: #8b0000; }
-            body { font-family: 'Lora', serif; background-color: #2e2e2e; color: var(--ink-color); margin: 0; padding: 40px 0; }
-            .page { width: 210mm; min-height: 297mm; margin: 0 auto 50px auto; background: var(--paper-color); box-shadow: 0 0 25px rgba(0,0,0,0.6); padding: 50px; box-sizing: border-box; position: relative; display: flex; flex-direction: column; }
-            p { margin-bottom: 1em; line-height: 1.6; font-size: 1.05rem; text-align: justify; text-justify: inter-word; }
-            header { text-align: center; border-bottom: 3px double var(--ink-color); padding-bottom: 15px; margin-bottom: 25px; }
-            h1.masthead { font-family: 'Playfair Display', serif; font-size: 60px; text-transform: uppercase; margin: 0; letter-spacing: -0.5px; line-height: 1; font-weight: 900; }
-            .meta { display: flex; justify-content: space-between; border-top: 2px solid var(--ink-color); border-bottom: 1px solid var(--ink-color); padding: 8px 0; margin-top: 15px; font-family: 'Roboto Condensed', sans-serif; font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px; }
-            h2.section-heading { background: var(--ink-color); color: var(--paper-color); padding: 8px 15px; text-transform: uppercase; font-family: 'Roboto Condensed', sans-serif; font-size: 1.4rem; letter-spacing: 2px; margin-top: 0; display: inline-block; }
-            .main-content { flex-grow: 1; column-count: 2; column-gap: 40px; column-rule: 1px solid #ddd; }
-            .lead-story { border-bottom: 2px solid var(--ink-color); margin-bottom: 25px; padding-bottom: 20px; }
-            .lead-headline { font-family: 'Playfair Display', serif; font-size: 4rem; font-weight: 900; line-height: 1.05; margin: 15px 0; letter-spacing: -1px; text-align: left; }
-            .lead-meta { font-family: 'Roboto Condensed', sans-serif; font-size: 1rem; color: var(--accent-color); font-weight: bold; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; }
-            .lead-body { font-size: 1.15rem; line-height: 1.55; columns: 2; column-gap: 40px; text-align: justify; }
-            .side-stories-container { display: flex; gap: 30px; }
-            .side-story { flex: 1; background: #f0eee5; padding: 20px; border-top: 4px solid var(--ink-color); }
-            .side-headline { font-family: 'Playfair Display', serif; font-size: 1.6rem; margin: 0 0 12px 0; font-weight: 700; line-height: 1.2; }
-            .article { break-inside: avoid; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid #ddd; }
-            .article-headline { font-family: 'Playfair Display', serif; font-size: 2.2rem; margin: 0 0 15px 0; line-height: 1.1; font-weight: 700; letter-spacing: -0.5px; }
-            .article-date { font-family: 'Roboto Condensed', sans-serif; font-size: 0.85rem; text-transform: uppercase; color: #555; margin-bottom: 8px; display: block; border-left: 3px solid var(--accent-color); padding-left: 8px; }
-            footer.page-footer { text-align: center; border-top: 1px solid var(--ink-color); padding-top: 15px; font-family: 'Roboto Condensed', sans-serif; font-size: 0.8rem; margin-top: auto; text-transform: uppercase; letter-spacing: 2px; }
-            @media print { body { background: none; padding: 0; } .page { box-shadow: none; margin: 0; width: 100%; page-break-after: always; min-height: 100vh; } }
-        </style>
-    </head>
-    <body>
-        ${pagesHtml}
-    </body>
-    </html>
-    `;
-
-    // Download Logic
-    const blob = new Blob([fullHtml], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Periodico_Oraculo_${todayStr}.html`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    return pagesHtml;
 }

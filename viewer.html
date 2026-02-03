@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Oráculo Digital - Visor</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Chomsky&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Lora:ital,wght@0,400;0,700;1,400&family=Roboto+Condensed:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment-with-locales.min.js"></script>
+    <style>
+        /* Viewer Specific Overrides */
+        body {
+            /* Ensure the paper background carries over but allows scrolling */
+            overflow-y: auto;
+            padding: 0;
+            background-attachment: fixed;
+        }
+
+        .viewer-nav {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+
+        .back-btn {
+            background: var(--text-color);
+            color: #fff;
+            padding: 10px 20px;
+            text-decoration: none;
+            font-family: var(--font-heading);
+            font-weight: bold;
+            border-radius: 2px;
+            box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2);
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: none;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        /* Container for the rendered paper */
+        #paper-content {
+            padding: 40px 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Adjust page styles for screen viewing */
+        .page {
+            /* The CSS from the template will be injected, but we might need to ensure it doesn't conflict */
+            margin-bottom: 50px;
+            transform-origin: top center;
+        }
+
+        @media (max-width: 800px) {
+            .page {
+                width: 95% !important;
+                padding: 20px !important;
+                height: auto !important;
+                min-height: auto !important;
+            }
+
+            .lead-headline {
+                font-size: 2.5rem !important;
+            }
+
+            .main-content {
+                column-count: 1 !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="viewer-nav">
+        <button onclick="window.location.href='index.html'" class="back-btn">← Volver al Inicio</button>
+    </nav>
+
+    <div id="paper-content">
+        <div style="margin-top: 100px; font-family: 'Lora'; font-style: italic;">
+            Cargando edición...
+        </div>
+    </div>
+
+    <!-- Reusing the main script -->
+    <script src="script.js"></script>
+</body>
+
+</html>
