@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Oráculo Digital</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment-with-locales.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+
+<body>
+    <div class="background-globes">
+        <div class="globe globe-1"></div>
+        <div class="globe globe-2"></div>
+        <div class="globe globe-3"></div>
+    </div>
+
+    <main class="container">
+        <header class="main-header">
+            <h1 class="oracle-title">El Oráculo Digital</h1>
+            <p class="oracle-subtitle">Tu ventana al futuro, hoy.</p>
+        </header>
+
+        <section class="today-section">
+            <div class="card glass-card">
+                <h2>Edición de Hoy</h2>
+                <div id="today-date" class="date-display">Cargando fecha...</div>
+                <div class="status-container">
+                    <div id="status-indicator" class="status-dot"></div>
+                    <span id="status-text">Consultando hemeroteca...</span>
+                </div>
+
+                <div id="loading-bar-container" class="hidden">
+                    <div class="loading-bar">
+                        <div id="loading-progress" class="loading-progress"></div>
+                    </div>
+                    <div id="loading-message">Consultando los astros...</div>
+                </div>
+
+                <button id="download-btn" class="primary-btn">
+                    <span class="btn-text">Descargar Edición</span>
+                    <span class="btn-icon">↓</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="history-section">
+            <h3>Archivos del Tiempo (Ediciones Anteriores)</h3>
+            <div id="history-list" class="history-grid">
+                <!-- Items will be injected here -->
+                <div class="loading-history">Cargando historial...</div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Hidden Template for Newspaper Generation -->
+    <template id="newspaper-template">
+        <!-- Will be populated by JS -->
+    </template>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

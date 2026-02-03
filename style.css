@@ -1,0 +1,311 @@
+:root {
+    --bg-color: #f9f7f1;
+    /* Off-white / Antique paper */
+    --text-color: #1a1a1a;
+    /* Ink black */
+    --accent-color: #8b0000;
+    /* Dark Red / Burgundy for classic newspaper accent */
+    --paper-shade: #e6e0d0;
+    --border-color: #2c2c2c;
+    --font-heading: 'Playfair Display', serif;
+    /* Classic Newspaper Headline Font */
+    --font-body: 'Lora', serif;
+    /* High readability serif */
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-body);
+    background-color: var(--bg-color);
+    background-image:
+        radial-gradient(#e0dcd3 1px, transparent 1px),
+        radial-gradient(#e0dcd3 1px, transparent 1px);
+    background-size: 20px 20px;
+    background-position: 0 0, 10px 10px;
+    color: var(--text-color);
+    min-height: 100vh;
+}
+
+/* Texture Overlay for Paper Effect */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #fdfbf7;
+    opacity: 0.9;
+    z-index: -1;
+}
+
+/* Removing Sci-Fi Globes */
+.background-globes {
+    display: none;
+}
+
+/* Layout */
+.container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 60px 20px;
+    text-align: center;
+    border-left: 1px solid rgba(0, 0, 0, 0.05);
+    border-right: 1px solid rgba(0, 0, 0, 0.05);
+    background: #fffefb;
+    box-shadow: 0 0 50px rgba(0, 0, 0, 0.05);
+    min-height: 100vh;
+}
+
+/* Header */
+.main-header {
+    margin-bottom: 50px;
+    border-bottom: 3px double var(--text-color);
+    padding-bottom: 30px;
+    position: relative;
+}
+
+.main-header::after {
+    content: "EST. 2026";
+    display: block;
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    letter-spacing: 4px;
+    margin-top: 10px;
+    font-weight: bold;
+}
+
+.oracle-title {
+    font-family: 'Chomsky', var(--font-heading);
+    /* Fallback to Playfair if Chomsky fails, though we only linked Google Fonts so Playfair will likely take precedence unless local */
+    font-size: 5rem;
+    margin: 0;
+    color: var(--text-color);
+    text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.1);
+    letter-spacing: -2px;
+    line-height: 0.9;
+    text-transform: uppercase;
+}
+
+.oracle-subtitle {
+    font-family: var(--font-heading);
+    font-size: 1.4rem;
+    font-style: italic;
+    color: var(--accent-color);
+    margin-top: 15px;
+    letter-spacing: 1px;
+    font-weight: 600;
+}
+
+/* Cards / Sections */
+.glass-card {
+    background: #fff;
+    border: 1px solid var(--text-color);
+    border-radius: 2px;
+    padding: 40px;
+    box-shadow:
+        5px 5px 0px rgba(0, 0, 0, 0.1),
+        inset 0 0 40px rgba(249, 247, 241, 0.5);
+    transition: transform 0.3s ease;
+    margin: 0 auto;
+    max-width: 600px;
+}
+
+.glass-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 7px 7px 0px rgba(0, 0, 0, 0.15);
+}
+
+.glass-card h2 {
+    font-family: var(--font-heading);
+    font-size: 2.5rem;
+    margin-top: 0;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 15px;
+    margin-bottom: 25px;
+}
+
+/* Today Component */
+.today-section {
+    margin-bottom: 70px;
+}
+
+.date-display {
+    font-size: 1.8rem;
+    font-family: var(--font-body);
+    font-weight: bold;
+    color: #444;
+    margin: 20px 0;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border-top: 1px solid #eee;
+    border-bottom: 1px solid #eee;
+    padding: 10px 0;
+    display: inline-block;
+    width: 100%;
+}
+
+.status-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 30px;
+    font-size: 1rem;
+    font-style: italic;
+    color: #555;
+    font-family: var(--font-body);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #999;
+    border: 1px solid #666;
+}
+
+.status-dot.ready {
+    background-color: #27ae60;
+    box-shadow: none;
+    border-color: #219150;
+}
+
+.status-dot.generating {
+    background-color: #d35400;
+    animation: flash 1s infinite;
+}
+
+/* Buttons */
+.primary-btn {
+    background: var(--text-color);
+    color: #fff;
+    border: none;
+    padding: 18px 45px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 15px;
+    text-transform: uppercase;
+    font-family: var(--font-heading);
+    letter-spacing: 2px;
+}
+
+.primary-btn:hover {
+    background: var(--accent-color);
+    transform: translateY(-2px);
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2);
+}
+
+.primary-btn:active {
+    transform: translateY(1px);
+    box-shadow: none;
+}
+
+.primary-btn:disabled {
+    background: #999;
+    cursor: not-allowed;
+}
+
+/* History Grid */
+.history-section h3 {
+    font-family: var(--font-heading);
+    margin-bottom: 30px;
+    font-size: 2rem;
+    color: var(--text-color);
+    text-transform: uppercase;
+    border-bottom: 2px solid var(--text-color);
+    display: inline-block;
+    padding-bottom: 5px;
+}
+
+.history-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 30px;
+}
+
+.history-item {
+    background: #fff;
+    border: 1px solid #ccc;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.05);
+}
+
+.history-item:hover {
+    border-color: var(--text-color);
+    background: #fffef0;
+    transform: translateY(-3px);
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.1);
+}
+
+.history-date {
+    font-family: var(--font-heading);
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--text-color);
+}
+
+.history-meta {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* Loading Bar */
+#loading-bar-container {
+    margin: 25px auto;
+    width: 100%;
+    max-width: 80%;
+}
+
+.loading-bar {
+    height: 6px;
+    background: #eee;
+    border: 1px solid #ccc;
+    border-radius: 0;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.loading-progress {
+    height: 100%;
+    width: 0%;
+    background: var(--text-color);
+    transition: width 0.3s ease;
+}
+
+#loading-message {
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    color: #444;
+    text-transform: uppercase;
+    letter-spacing: -0.5px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+@keyframes flash {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.4;
+    }
+}
